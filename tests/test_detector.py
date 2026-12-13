@@ -97,6 +97,20 @@ class DetectorTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             AnomalyDetector()
 
+    def test_non_positive_or_non_finite_env_threshold_fails_fast(self):
+        # "nan"/"inf" used to parse fine and then never fire; "0"/"-1"
+        # flagged every metric on every tick.
+        for bad in ("nan", "inf", "-inf", "0", "-1"):
+            os.environ["DATAPULSE_Z_THRESH"] = bad
+            self.addCleanup(os.environ.pop, "DATAPULSE_Z_THRESH", None)
+            with self.assertRaises(ValueError):
+                AnomalyDetector()
+
+    def test_non_positive_or_non_finite_z_thresh_param_is_rejected(self):
+        for bad in (0, -1.0, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                AnomalyDetector(z_thresh=bad)
+
     def test_buffer_stays_capped_at_window(self):
         det = AnomalyDetector(window=50)
         self.feed(det, [clean_tick(t) for t in range(80)])

@@ -14,6 +14,7 @@ Warm-up: the detector needs ~30 ticks before z-scores are valid
 (or fewer with a smaller window — it warms up once the buffer fills).
 The demo UI shows a "warming up" state until then.
 """
+import math
 import os
 import numpy as np
 from collections import deque
@@ -55,6 +56,13 @@ class AnomalyDetector:
             if z_thresh is None
             else z_thresh
         )
+        # "nan"/"inf" parse as floats but no z-score ever reaches them,
+        # so detection would silently never fire; 0 or negative flags
+        # every metric on every tick. Fail fast like a non-numeric value.
+        if not math.isfinite(self.z_thresh) or self.z_thresh <= 0:
+            raise ValueError(
+                f"z_thresh must be a positive number, got {self.z_thresh!r}"
+            )
         self.buf: deque = deque(maxlen=window)
         self._last_schema: int | None = None
 

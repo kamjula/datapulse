@@ -11,9 +11,12 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+# Import as backend.rag, not bare rag: langgraph_agent has its own
+# rag.py, and a root-level pytest run collects both suites in one
+# process, so a bare import can pick up the agent copy instead.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from rag import RunbookRAG  # noqa: E402
+from backend.rag import RunbookRAG  # noqa: E402
 
 RUNBOOKS = os.path.join(os.path.dirname(__file__), "..", "runbooks")
 

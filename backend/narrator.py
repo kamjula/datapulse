@@ -38,6 +38,15 @@ AREA = {
 }
 
 
+def _sources(citations: list[dict]) -> list[str]:
+    # search can return two chunks from one runbook; name each file once
+    seen: list[str] = []
+    for c in citations:
+        if c["source"] not in seen:
+            seen.append(c["source"])
+    return seen
+
+
 class Narrator:
     def __init__(self):
         self.key = os.environ.get("ANTHROPIC_API_KEY")
@@ -57,14 +66,14 @@ class Narrator:
                 return {
                     "text": text + f"\n\n_(Claude call failed ({exc}); template fallback used.)_",
                     "mode": "template",
-                    "citations": [c["source"] for c in citations],
+                    "citations": _sources(citations),
                 }
         else:
             text = self._template(incident, citations)
         return {
             "text": text,
             "mode": self.mode,
-            "citations": [c["source"] for c in citations],
+            "citations": _sources(citations),
         }
 
     def answer(self, question: str, citations: list[dict]) -> dict:
@@ -78,14 +87,14 @@ class Narrator:
                 return {
                     "text": text + f"\n\n_(Claude call failed ({exc}); template fallback used.)_",
                     "mode": "template",
-                    "citations": [c["source"] for c in citations],
+                    "citations": _sources(citations),
                 }
         else:
             text = self._template_qa(question, citations)
         return {
             "text": text,
             "mode": self.mode,
-            "citations": [c["source"] for c in citations],
+            "citations": _sources(citations),
         }
 
     # -------------------------------------------------------------- template
@@ -100,7 +109,7 @@ class Narrator:
                 f"- **{label}** flagged by {e['method']} ({detail}, "
                 f"severity: {e['severity']})"
             )
-        cites = " ".join(f"[{c['source']}]" for c in citations)
+        cites = " ".join(f"[{s}]" for s in _sources(citations))
         area = AREA.get(citations[0]["source"], "pipeline anomaly")
         return (
             f"**Incident #{incident.get('id')}** at tick {snap.get('t')} "
@@ -118,11 +127,7 @@ class Narrator:
             citations[0],
         )
         snippet = " ".join(top["text"].split())[:500]
-        seen: list[str] = []
-        for c in citations:
-            if c["source"] not in seen:
-                seen.append(c["source"])
-        cites = " ".join(f"[{s}]" for s in seen)
+        cites = " ".join(f"[{s}]" for s in _sources(citations))
         return f"Based on the runbooks: {snippet}...\n\nSources: {cites}"
 
     # ---------------------------------------------------------------- claude

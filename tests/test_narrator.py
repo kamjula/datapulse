@@ -135,6 +135,27 @@ class TestNarratorTemplate(unittest.TestCase):
         self.assertIn("spike detail one", out["text"])
         self.assertEqual(out["text"].count("[volume_anomalies.md]"), 1)
 
+    def test_narrate_dedupes_sources_from_same_runbook(self):
+        # search can return two chunks from one file; name it once,
+        # in the text and in the citations list the UI shows
+        cites = [
+            {"source": "volume_anomalies.md", "text": "one", "score": 0.9},
+            {"source": "volume_anomalies.md", "text": "two", "score": 0.8},
+            {"source": "null_surge.md", "text": "three", "score": 0.7},
+        ]
+        out = self.n.narrate(_incident(), cites)
+        self.assertEqual(out["citations"],
+                         ["volume_anomalies.md", "null_surge.md"])
+        self.assertEqual(out["text"].count("[volume_anomalies.md]"), 1)
+
+    def test_answer_citations_dedupe_sources(self):
+        cites = [
+            {"source": "volume_anomalies.md", "text": "one", "score": 0.9},
+            {"source": "volume_anomalies.md", "text": "two", "score": 0.8},
+        ]
+        out = self.n.answer("why are rows spiking?", cites)
+        self.assertEqual(out["citations"], ["volume_anomalies.md"])
+
     def test_answer_skips_bare_title_chunk(self):
         cites = [
             {"source": "volume_anomalies.md", "text": "# Runbook: volume", "score": 0.9},

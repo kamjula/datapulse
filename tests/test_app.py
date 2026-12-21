@@ -171,6 +171,36 @@ class TestBuildChecklist(unittest.TestCase):
         self.assertEqual(out, [])
 
 
+class TestCitationSources(unittest.TestCase):
+    def test_same_runbook_listed_once(self):
+        # Two matched chunks from one runbook used to put its name in
+        # the incident citations twice, and the dashboard joins that
+        # list into one line, so the repeat was right there on screen.
+        cits = [
+            {"source": "volume_anomalies.md"},
+            {"source": "volume_anomalies.md"},
+            {"source": "null_surge.md"},
+        ]
+        self.assertEqual(
+            api._citation_sources(cits),
+            ["volume_anomalies.md", "null_surge.md"],
+        )
+
+    def test_order_is_first_match_order(self):
+        cits = [
+            {"source": "null_surge.md"},
+            {"source": "volume_anomalies.md"},
+            {"source": "null_surge.md"},
+        ]
+        self.assertEqual(
+            api._citation_sources(cits),
+            ["null_surge.md", "volume_anomalies.md"],
+        )
+
+    def test_no_citations(self):
+        self.assertEqual(api._citation_sources([]), [])
+
+
 class TestLastN(unittest.TestCase):
     def test_zero_returns_nothing(self):
         self.assertEqual(api._last_n([1, 2, 3], 0), [])

@@ -38,6 +38,20 @@ def _summarize_events(events: list[dict]) -> str:
     return " ".join(e["metric"] for e in events) + " data pipeline anomaly"
 
 
+def _citation_sources(citations: list[dict]) -> list[str]:
+    """Cited runbook names, each once, in the order they first matched.
+
+    Search works on chunks, so two hits can come from the same runbook.
+    The incident payload lists citations by name (the dashboard joins
+    them into one line), so a repeated name would show up twice.
+    """
+    sources: list[str] = []
+    for c in citations:
+        if c["source"] not in sources:
+            sources.append(c["source"])
+    return sources
+
+
 def _build_checklist(citations: list[dict], n_sections: int = 3) -> list[dict]:
     """Structured response checklist from the cited runbooks.
 
@@ -45,13 +59,8 @@ def _build_checklist(citations: list[dict], n_sections: int = 3) -> list[dict]:
     Likely causes, Checks, ...), so the incident payload carries a
     responder-ready checklist alongside the diagnosis.
     """
-    seen: set[str] = set()
     checklist: list[dict] = []
-    for c in citations:
-        src = c["source"]
-        if src in seen:
-            continue
-        seen.add(src)
+    for src in _citation_sources(citations):
         for heading in rag.section_headings(src, n_sections):
             checklist.append({"source": src, "heading": heading})
     return checklist
@@ -132,7 +141,7 @@ def simulation_loop():
                 current["snapshot"] = tick.to_dict()
                 if current["narration"] is None:
                     cits = rag.search(_summarize_events(events))
-                    current["citations"] = [c["source"] for c in cits]
+                    current["citations"] = _citation_sources(cits)
                     current["checklist"] = _build_checklist(cits)
                     current["narration"] = narrator.narrate(current, cits)
         time.sleep(1)

@@ -59,13 +59,22 @@ def extract_error_lines(log_text: str) -> list[str]:
 def _step_lines(log_text: str, errors: list[str]) -> list[str]:
     """Step/tool lines (e.g. 'Run black --check .') that name the tool."""
     out: list[str] = []
+    seen = set()
     for raw in log_text.splitlines():
         line = raw.strip()
         if not line or line in errors or BOILERPLATE.search(line):
             continue
         if TOOL.search(line) or line.lower().startswith("run "):
+            # a repeated step line adds nothing to the query, and
+            # enough repeats would fill the cap and push out the
+            # distinct tool lines further down the log
+            if line in seen:
+                continue
+            seen.add(line)
             out.append(line[:200])
-    return out[:10]
+            if len(out) >= 10:
+                break
+    return out
 
 
 def _diff_keywords(diff_text: str) -> list[str]:

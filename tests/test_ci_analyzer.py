@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from backend.ci_analyzer import CIFailureAnalyzer, extract_error_lines
+from backend.ci_analyzer import CIFailureAnalyzer, _step_lines, extract_error_lines
 
 
 class TestExtractErrorLines(unittest.TestCase):
@@ -22,6 +22,20 @@ class TestExtractErrorLines(unittest.TestCase):
 
     def test_empty_log(self):
         self.assertEqual(extract_error_lines(""), [])
+
+
+class TestStepLines(unittest.TestCase):
+    def test_repeated_step_line_counted_once(self):
+        log = "\n".join(["Run pytest -q"] * 10 + ["Run docker build ."])
+        # the repeats must not fill the cap and hide the docker line
+        self.assertEqual(
+            _step_lines(log, []), ["Run pytest -q", "Run docker build ."]
+        )
+
+    def test_distinct_step_lines_kept_in_order_and_capped(self):
+        log = "\n".join(f"Run step-{i}" for i in range(15))
+        lines = _step_lines(log, [])
+        self.assertEqual(lines, [f"Run step-{i}" for i in range(10)])
 
 
 class TestAnalyze(unittest.TestCase):

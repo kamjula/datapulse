@@ -73,6 +73,23 @@ class LatencyTest(unittest.TestCase):
         self.assertLess(result["p95_ms"], 5.0)
         self.assertGreater(result["throughput"], 0)
 
+    def test_no_ticks_to_measure_is_rejected(self):
+        # zero or negative ticks used to crash taking a percentile
+        # of an empty list instead of saying what was wrong
+        for bad in (0, -5):
+            with self.assertRaises(ValueError):
+                run_latency(n_ticks=bad)
+
+    def test_negative_warmup_is_rejected(self):
+        # a negative warmup silently ran with no warmup at all, so
+        # the numbers were cold-start numbers wearing a warm label
+        with self.assertRaises(ValueError):
+            run_latency(n_ticks=10, warmup=-100)
+
+    def test_zero_warmup_still_runs(self):
+        result = run_latency(n_ticks=10, warmup=0)
+        self.assertEqual(result["ticks"], 10)
+
 
 class MainReportTest(unittest.TestCase):
     def test_main_prints_pass_without_exiting(self):

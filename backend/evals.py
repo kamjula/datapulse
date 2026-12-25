@@ -117,6 +117,12 @@ def run_latency(n_ticks: int = 2000, warmup: int = 200) -> dict:
     numbers reflect steady-state production-like cost rather than
     cold-start fitting, then times ``AnomalyDetector.update`` per tick.
     """
+    # zero or negative ticks leave nothing to take a percentile of,
+    # and a negative warmup would silently skip the warmup entirely
+    if isinstance(n_ticks, bool) or not isinstance(n_ticks, int) or n_ticks < 1:
+        raise ValueError(f"n_ticks must be a positive integer, got {n_ticks!r}")
+    if isinstance(warmup, bool) or not isinstance(warmup, int) or warmup < 0:
+        raise ValueError(f"warmup must be a non-negative integer, got {warmup!r}")
     sim = PipelineSimulator(seed=99)
     det = AnomalyDetector()
     for _ in range(warmup):

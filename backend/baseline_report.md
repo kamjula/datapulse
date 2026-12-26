@@ -45,10 +45,10 @@ where IF should help — and finds it doesn't there either.
 
 ## Experiment 2 — narration baseline
 
-| setup | citation rate (6 incidents) | off-topic abstains |
+| setup | citation rate (7 incidents) | off-topic abstains |
 |---|---|---|
-| rag-grounded (shipped) | 100% (6/6 cite a runbook) | yes — "I couldn't find anything relevant in the runbooks…" |
-| plain-llm, no retrieval | 0% (0/6) | no — fabricates a generic answer |
+| rag-grounded (shipped) | 100% (7/7 cite a runbook) | yes — "I couldn't find anything relevant in the runbooks…" |
+| plain-llm, no retrieval | 0% (0/7) | no — fabricates a generic answer |
 
 Comparison is on verifiable properties (citation presence, abstention),
 not prose quality, which would need human rating. The plain baseline shows

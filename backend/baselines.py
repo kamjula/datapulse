@@ -188,6 +188,7 @@ class PlainNarrator:
 
 QUERIES = {
     "volume_spike": "rows volume spike data pipeline anomaly",
+    "volume_drop": "rows volume drop data pipeline anomaly",
     "latency_spike": "latency_sec pipeline latency anomaly",
     "null_surge": "null_rate data quality anomaly",
     "schema_change": "schema_v schema drift anomaly",
@@ -343,14 +344,18 @@ def main():
             cells.append(f"{rec:.2f} / {delay}")
         print(f"| {kind} | " + " | ".join(cells) + " |")
 
-    print("\n## Experiment 2 — narration baseline (6 incidents + off-topic)\n")
     n = run_narration_baseline()
+    n_incidents = len(n["rows"])
+    print(f"\n## Experiment 2 — narration baseline "
+          f"({n_incidents} incidents + off-topic)\n")
     print(f"| setup | citation rate | off-topic abstains |")
     print(f"|---|---|---|")
     print(f"| rag-grounded | {n['rag_citation_rate']:.0%} "
-          f"({int(n['rag_citation_rate'] * 6)}/6) | {n['rag_offtopic_abstains']} |")
+          f"({int(n['rag_citation_rate'] * n_incidents)}/{n_incidents}) | "
+          f"{n['rag_offtopic_abstains']} |")
     print(f"| plain-llm (no retrieval) | {n['plain_citation_rate']:.0%} "
-          f"(0/6) | {n['plain_offtopic_abstains']} (fabricates) |")
+          f"({int(n['plain_citation_rate'] * n_incidents)}/{n_incidents}) | "
+          f"{n['plain_offtopic_abstains']} (fabricates) |")
     print()
     print(f"RAG off-topic reply: \"{n['rag_offtopic_text']}...\"")
     print(f"Plain off-topic reply: \"{n['plain_offtopic_text']}...\"")

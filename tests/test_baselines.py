@@ -23,7 +23,7 @@ from backend.baselines import (  # noqa: E402
 )
 from backend.detector import AnomalyDetector  # noqa: E402
 from backend.narrator import ABSTAIN  # noqa: E402
-from backend.simulator import Tick  # noqa: E402
+from backend.simulator import INJECTABLE, Tick  # noqa: E402
 
 
 def clean_tick(t, schema_v=1):
@@ -104,13 +104,9 @@ class GenericCausesTest(unittest.TestCase):
 
 class QueriesTest(unittest.TestCase):
     def test_one_query_per_narration_kind(self):
-        self.assertEqual(
-            set(QUERIES),
-            {
-                "volume_spike", "latency_spike", "null_surge",
-                "schema_change", "stale_feed", "duplicate_surge",
-            },
-        )
+        # Every injectable anomaly gets a narration query, so a new
+        # kind cannot be silently left out of the baseline.
+        self.assertEqual(set(QUERIES), set(INJECTABLE))
 
     def test_query_first_token_is_a_known_metric(self):
         # run_narration_baseline uses q.split()[0] as the event metric,

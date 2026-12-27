@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from agent import run_triage  # noqa: E402
+from agent import run_triage, verify  # noqa: E402
 from eval_cases import CASES, UNRELATED_LOG  # noqa: E402
 
 
@@ -33,3 +33,29 @@ def test_diff_retry_edge_fires_when_first_pass_abstains():
     nodes = [s["node"] for s in final["trace"]]
     assert "retry" in nodes
     assert final["attempts"] == 2
+
+
+def test_verify_rejects_empty_cause_and_fix():
+    # A runbook missing both sections used to verify by accident:
+    # "" is "in" every string in Python.
+    state = {
+        "result": {
+            "status": "ok",
+            "citations": [{"source": "timeout.md", "score": 0.9}],
+            "likely_cause": "",
+            "suggested_fix": "",
+        }
+    }
+    assert verify(state)["verified"] is False
+
+
+def test_verify_rejects_empty_fix_only():
+    state = {
+        "result": {
+            "status": "ok",
+            "citations": [{"source": "timeout.md", "score": 0.9}],
+            "likely_cause": "The job hit the step time limit",
+            "suggested_fix": "",
+        }
+    }
+    assert verify(state)["verified"] is False

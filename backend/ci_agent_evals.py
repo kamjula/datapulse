@@ -35,11 +35,17 @@ def main() -> int:
     total = len(CASES)
     out = run_ci_agent(UNRELATED_LOG)
     abstain_ok = out["report"]["status"] == "abstain"
+    abstain_traced = [t["step"] for t in out["trace"]] == STEPS
     print(f"abstain on unrelated log: {'PASS' if abstain_ok else 'MISS'}")
     print(f"category accuracy: {correct}/{total} = {correct / total:.2f}")
     print(f"verified diagnoses: {verified}/{total}")
     print(f"complete traces: {traced}/{total}")
-    return 0 if correct == total and abstain_ok and verified == total else 1
+    # The trace count is part of the gate, not just a printed number:
+    # a run that skips a step has not run the whole graph, even if the
+    # category and verification happen to look right.
+    ok = (correct == total and abstain_ok and verified == total
+          and traced == total and abstain_traced)
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

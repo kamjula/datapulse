@@ -56,6 +56,18 @@ class GroundedEdgesTest(unittest.TestCase):
         answer = f"Based on the runbooks: {snippet}...\n\nSources: [null_surge.md]"
         self.assertTrue(grounded(answer, self.rag, ["null_surge.md"]))
 
+    def test_line_wrapped_quote_is_still_grounded(self):
+        # same runbook text, just wrapped across lines / double-spaced
+        snippet = _runbook_text(self.rag, "null_surge.md")[:120]
+        wrapped = snippet.replace(" ", "\n", 3).replace(" ", "  ", 2)
+        answer = f"Based on the runbooks: {wrapped}...\n\nSources: [null_surge.md]"
+        self.assertTrue(grounded(answer, self.rag, ["null_surge.md"]))
+
+    def test_line_wrapped_invented_quote_still_fails(self):
+        answer = ("Based on the runbooks: restart the\nflux  capacitor "
+                  "now...\n\nSources: [null_surge.md]")
+        self.assertFalse(grounded(answer, self.rag, ["null_surge.md"]))
+
     def test_snippet_cited_against_wrong_runbook_fails(self):
         snippet = _runbook_text(self.rag, "null_surge.md")[:80]
         answer = f"Based on the runbooks: {snippet}\n\nSources: [latency_spike.md]"

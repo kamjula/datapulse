@@ -89,7 +89,9 @@ def grounded(answer_text: str, rag: RunbookRAG, citations: list[str]) -> bool:
     """
     body = answer_text.split("Sources:")[0]
     body = body.replace("Based on the runbooks:", "").strip().rstrip(".")
-    snippet = body.removesuffix("...").strip()
+    # The runbook text is flattened before matching, so flatten the
+    # quote the same way - a line-wrapped quote is still the same text.
+    snippet = _flat(body.removesuffix("..."))
     if not snippet:
         return False
     return any(snippet in _runbook_text(rag, src) for src in citations)

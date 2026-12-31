@@ -240,8 +240,11 @@ function incPage(d) {
 }
 
 //__TIMELINE_LOGIC_START__
-// Escape helper reused by the timeline renderer.
-function escHtml(s) { return String(s).replace(/</g, "&lt;"); }
+// Escape helper reused by the timeline renderer and the ask box.
+// & goes first, or text that already reads "&lt;" would render as "<".
+function escHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+}
 
 // Relative "2 min ago" labels from sim ticks. The live sim advances
 // ~1 tick/sec, so tick distance doubles as elapsed seconds.
@@ -376,7 +379,7 @@ async function ask() {
   if (!q) return;
   document.getElementById("qin").value = "";
   const log = document.getElementById("chatlog");
-  log.innerHTML += `<div class="q">❓ ${q.replace(/</g,"&lt;")}</div>`;
+  log.innerHTML += `<div class="q">❓ ${escHtml(q)}</div>`;
   let r;
   try {
     r = await getJson("/api/ask", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({question:q})});
@@ -388,8 +391,8 @@ async function ask() {
     return;
   }
   const matched = (r.matches || []).map(m => `${m.source} (${m.score})`).join(", ");
-  const matchHtml = matched ? ` <span class="mode">matched: ${matched.replace(/</g,"&lt;")}</span>` : "";
-  log.innerHTML += `<div class="a">${(r.text||"").replace(/</g,"&lt;")} <span class="mode">${r.mode}</span>${matchHtml}</div>`;
+  const matchHtml = matched ? ` <span class="mode">matched: ${escHtml(matched)}</span>` : "";
+  log.innerHTML += `<div class="a">${escHtml(r.text || "")} <span class="mode">${escHtml(r.mode || "")}</span>${matchHtml}</div>`;
   log.scrollTop = log.scrollHeight;
 }
 document.getElementById("qin").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });

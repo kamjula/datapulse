@@ -83,7 +83,12 @@ class RunbookRAG:
         if k < 1:
             raise ValueError(f"k must be at least 1, got {k}")
         best: dict[str, float] = {}
-        for c in self.search(query, k=max(k * 3, 6)):
+        # Scan every chunk before collapsing. A fixed window (say the
+        # top 6 chunks) can be filled by one runbook with many matching
+        # sections, so a second matching runbook never shows up even
+        # when the caller asked for k=2 sources. The library is small,
+        # so looking at all chunks costs nothing worth saving.
+        for c in self.search(query, k=len(self.docs)):
             best[c["source"]] = max(best.get(c["source"], 0.0), c["score"])
         ranked = sorted(best.items(), key=lambda kv: kv[1], reverse=True)[:k]
         return [{"source": s, "score": sc} for s, sc in ranked]

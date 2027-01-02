@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from backend.ci_analyzer import CIFailureAnalyzer
+from backend.ci_analyzer import CIFailureAnalyzer, KB_PATH
 
 CASES = [
     (
@@ -86,8 +86,37 @@ Build finished in 42s. All checks passed.
 """
 
 
+
+def coverage_problems(cases=None, kb_path=KB_PATH) -> list[str]:
+    """Check the cases still cover every runbook, exactly once.
+
+    Without this, adding a runbook leaves the eval green at 8/8 while
+    the new pattern has no case at all.
+    """
+    if cases is None:
+        cases = CASES
+    expected = [name for name, _log in cases]
+    runbooks = sorted(
+        name[:-3] for name in os.listdir(kb_path) if name.endswith(".md")
+    )
+    problems = []
+    for name in runbooks:
+        if name not in expected:
+            problems.append(f"no eval case for runbook {name}.md")
+    for name in expected:
+        if name not in runbooks:
+            problems.append(f"eval case {name} has no runbook")
+        if expected.count(name) > 1:
+            problems.append(f"duplicate eval case for {name}")
+    # a name listed three times would repeat the duplicate line
+    return sorted(set(problems))
+
+
 def main() -> int:
     analyzer = CIFailureAnalyzer()
+    problems = coverage_problems()
+    for problem in problems:
+        print(f"COVERAGE  {problem}")
     correct = 0
     for expected, log in CASES:
         result = analyzer.analyze(log)
@@ -99,7 +128,7 @@ def main() -> int:
     abstain_ok = analyzer.analyze(UNRELATED_LOG)["status"] == "abstain"
     print(f"abstain on unrelated log: {'PASS' if abstain_ok else 'MISS'}")
     print(f"category accuracy: {correct}/{total} = {correct / total:.2f}")
-    return 0 if correct == total and abstain_ok else 1
+    return 0 if correct == total and abstain_ok and not problems else 1
 
 
 if __name__ == "__main__":
